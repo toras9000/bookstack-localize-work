@@ -1,16 +1,15 @@
 #!/usr/bin/env -S dotnet run --file
-#:package BookStackApiClient@26.5.0-lib.2
-#:package SkiaSharp@4.152.1
+#:package BookStackApiClient@26.9.0-lib.2
+#:package SkiaSharp@4.159.0
 #:package Faker.Net@2.0.163
-#:package Lestaly.General@0.146.0
-#:package RefFile@0.2.0
+#:package Lestaly.General@0.150.0
 #:property PublishAot=false
+#:include .settings.cs
 using BookStackApiClient;
 using Lestaly;
 using SkiaSharp;
-[assembly: RefFile(".settings.cs1")]
 
-return await Paved.ProceedAsync(noPause: args.RoughContains("--no-pause"), async () =>
+return await Paved.ProceedAsync(async () =>
 {
     using var signal = new SignalCancellationPeriod();
 

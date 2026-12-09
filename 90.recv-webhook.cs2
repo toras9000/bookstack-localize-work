@@ -1,14 +1,13 @@
 #!/usr/bin/env -S dotnet run --file
 #:sdk Microsoft.NET.Sdk.Web
-#:package Lestaly.General@0.146.0
+#:package Lestaly.General@0.150.0
 #:package Kokuban@0.2.0
-#:package RefFile@0.2.0
 #:property PublishAot=false
+#:include .settings.cs
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Kokuban;
 using Lestaly;
-[assembly: RefFile(".settings.cs1")]
 
 var whSettings = new
 {

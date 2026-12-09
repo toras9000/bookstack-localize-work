@@ -1,11 +1,10 @@
 #!/usr/bin/env -S dotnet run --file
-#:package Lestaly.General@0.146.0
-#:package RefFile@0.2.0
+#:package Lestaly.General@0.150.0
+#:include .settings.cs
 using Lestaly;
 using Lestaly.Cx;
-[assembly: RefFile(".settings.cs1")]
 
-return await Paved.ProceedAsync(noPause: args.RoughContains("--no-pause"), async () =>
+return await Paved.ProceedAsync(async () =>
 {
     Console.WriteLine("Restart service ...");
     var settings = new Settings(ThisSource.Directory());

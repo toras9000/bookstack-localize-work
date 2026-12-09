@@ -1,12 +1,11 @@
 #!/usr/bin/env -S dotnet run --file
-#:package BookStackApiClient@26.5.0-lib.2
-#:package Lestaly.General@0.146.0
+#:package BookStackApiClient@26.9.0-lib.2
+#:package Lestaly.General@0.150.0
 #:package Kokuban@0.2.0
-#:package RefFile@0.2.0
+#:include .settings.cs
 using BookStackApiClient;
 using Kokuban;
 using Lestaly;
-[assembly: RefFile(".settings.cs1")]
 
 var userSettings = new
 {
@@ -16,7 +15,7 @@ var userSettings = new
     }
 };
 
-return await Paved.ProceedAsync(noPause: args.RoughContains("--no-pause"), async () =>
+return await Paved.ProceedAsync(async () =>
 {
     using var signal = new SignalCancellationPeriod();
 

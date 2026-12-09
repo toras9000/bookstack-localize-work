@@ -1,11 +1,10 @@
 #!/usr/bin/env -S dotnet run --file 
-#:package NuGet.Protocol@7.9.0
+#:package NuGet.Protocol@8.0.1
 #:package R3@1.3.1
 #:package Kokuban@0.2.0
-#:package Lestaly.General@0.146.0
+#:package Lestaly.General@0.150.0
 using System.Text.RegularExpressions;
 using Kokuban;
-using Kokuban.AnsiEscape;
 using Lestaly;
 using NuGet.Common;
 using NuGet.Packaging.Core;
@@ -17,7 +16,30 @@ using R3;
 var settings = new
 {
     // Search directory for script files
-    TargetDir = ThisSource.RelativeDirectory("../"),
+    TargetDir = ThisSource.RelativeDirectory(".."),
+
+    // Target file extensions
+    TargetExtensions = new[]
+    {
+        ".cs",
+        ".cs1",
+        ".cs2",
+    },
+
+    // Exclude directories
+    ExcludeDirs = new Func<DirectoryInfo, bool>(dir => dir.Name.EqualsAnyIgnoreCase([
+        "obj",
+        "bin",
+        "OpenSource",
+    ])),
+
+    // Exclude files
+    ExcludeFiles = new Func<FileInfo, bool>(file => file.Name.EndsWithAnyIgnoreCase(
+    [
+        ".g.cs",
+        ".designer.cs",
+        ".xaml.cs",
+    ])),
 
     // Version of the package to pin
     FixedVersions = new PackageIdentity[]
@@ -33,6 +55,7 @@ return await Paved.ProceedAsync(async () =>
     var sources = NuGet.Configuration.PackageSourceProvider.LoadPackageSources(config).ToArray();
     var seachers = await sources.ToObservable()
         .SelectAwait(async (s, c) => await Repository.Factory.GetCoreV3(s).GetResourceAsync<PackageMetadataResource>(c))
+        .WhereNotNull()
         .ToArrayAsync();
 
     // find context
@@ -51,7 +74,7 @@ return await Paved.ProceedAsync(async () =>
     var detector = new Regex(@"^#:package\s+(?<package>[a-zA-Z0-9_\-\.]+)\s*@\s*(?<version>.+)\s*");
 
     // Search for scripts under the target directory
-    foreach (var file in settings.TargetDir.EnumerateFiles("*.cs1", SearchOption.AllDirectories))
+    foreach (var file in settings.TargetDir.ScanFiles(settings.TargetExtensions, settings.ExcludeFiles, settings.ExcludeDirs, recurse: true))
     {
         Console.WriteLine($"File: {file.RelativePathFrom(settings.TargetDir)}");
 
@@ -80,12 +103,13 @@ return await Paved.ProceedAsync(async () =>
 
                 // Retrieve the latest package version.
                 var metadatas = await seachers.ToObservable()
-                    .Where(r => r != null)
-                    .SelectAwait(async (r, c) => await r!.GetMetadataAsync(srcName, includePrerelease: usePrerelease, includeUnlisted: false, cache, logger, c))
+                    .SelectAwait(async (r, c) => await r.GetMetadataAsync(srcName, includePrerelease: usePrerelease, includeUnlisted: false, cache, logger, c))
                     .SelectMany(vers => vers.ToObservable())
                     .ToArrayAsync();
                 var latest = metadatas.MaxBy(m => m.Identity.Version, VersionComparer.Default);
-                Console.WriteLine((latest == null ? Chalk.Yellow : Chalk.Gray)[$"  Info: {srcName} - Retrieve the latest version information: {(latest == null ? "Failed" : "Success")}"]);
+                var status = latest == null ? "Failed" : "Success";
+                var color = latest == null ? Chalk.Yellow : Chalk.Gray;
+                Console.WriteLine(color[$"  Info: {srcName} - Retrieve the latest version information: {status}"]);
 
                 // Set as the target version for update
                 identity = latest?.Identity;
@@ -135,7 +159,7 @@ return await Paved.ProceedAsync(async () =>
     var nameWidth = versions.Keys.Max(n => n.Length);
     foreach (var pkg in versions.OrderBy(e => e.Key))
     {
-        var chalk = updatedPackages.Contains(pkg.Key) ? Chalk.Green : new AnsiStyle();
+        var chalk = updatedPackages.Contains(pkg.Key) ? Chalk.Green : default;
         Console.WriteLine($"  {chalk[pkg.Key.PadRight(nameWidth)]}  {chalk[pkg.Value?.Version.ToFullString() ?? "?"]}");
     }
 
